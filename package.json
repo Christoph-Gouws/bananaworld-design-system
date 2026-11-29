@@ -35,6 +35,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "audit:deps": "pnpm audit --prod --audit-level=high",
+    "design:ratchet": "node scripts/quality/design-ratchet.mjs --changed-since origin/main",
+    "design:baseline": "node scripts/quality/design-ratchet.mjs --update",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\""
   },
   "dependencies": {

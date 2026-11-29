@@ -1,0 +1,29 @@
+{
+  "_readme": [
+    "The design ratchet's line (organization/scripts/design-ratchet.mjs in the estate repo).",
+    "CI fails any change that makes one of these counts HIGHER. Lower them with",
+    "`node scripts/quality/design-ratchet.mjs --update` after fixing debt; never edit upward by hand.",
+    "Raising a count is an owner decision, merged by the owner as admin."
+  ],
+  "counts": {
+    "copies:dateBorder": 2,
+    "copies:DocumentDateSlot": 2,
+    "copies:DocumentNumberSlot": 2,
+    "copies:HeaderSlot": 2,
+    "copies:moodBorder": 2,
+    "copies:positionLabel": 2,
+    "copies:slotMood": 2,
+    "copies:UndoDate": 2,
+    "open:CE-01": 0,
+    "open:CE-05": 1,
+    "open:CE-06": 0,
+    "open:CE-08": 0,
+    "open:RC-01": 0,
+    "open:RC-02": 8,
+    "open:RC-04": 3,
+    "open:RC-05": 2,
+    "open:RC-07": 0,
+    "open:RC-09": 0,
+    "unparseable": 2
+  }
+}

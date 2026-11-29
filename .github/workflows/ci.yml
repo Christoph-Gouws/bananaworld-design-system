@@ -52,6 +52,41 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
 
+  design-ratchet:
+    name: Design Ratchet
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Scans the WHOLE repo and fails the PR if any design count is higher than the BASE branch's
+    # quality/design-baseline.json, or if an over-long function grew (estate design-ratchet.mjs). The
+    # verdict inputs come from the base branch, so a PR cannot pass by raising its own baseline or
+    # editing the gate. Stdlib-only: no install needed.
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Compare against the base branch's baseline
+        env:
+          BASE_REF: ${{ github.base_ref || 'main' }}
+        run: |
+          git fetch --no-tags origin "$BASE_REF"
+          BASE="origin/$BASE_REF"
+          GATE="$RUNNER_TEMP/design-ratchet"
+          if git cat-file -e "$BASE:quality/design-baseline.json" 2>/dev/null; then
+            mkdir -p "$GATE"
+            git show "$BASE:quality/design-baseline.json" > "$GATE/base-baseline.json"
+            git show "$BASE:quality-sensors.json" > "$GATE/base-config.json"
+            git show "$BASE:scripts/quality/design-ratchet.mjs" > "$GATE/design-ratchet.mjs"
+            git show "$BASE:scripts/quality/quality-sensors.mjs" > "$GATE/quality-sensors.mjs"
+            node "$GATE/design-ratchet.mjs" --project . --config "$GATE/base-config.json" \
+              --against "$GATE/base-baseline.json" --changed-since "$BASE"
+          else
+            echo "No baseline on $BASE_REF yet: this PR introduces the gate, so it is checked against its own."
+            node scripts/quality/design-ratchet.mjs --changed-since "$BASE"
+          fi
+
   dependency-audit:
     name: Dependency Audit
     runs-on: ubuntu-latest
