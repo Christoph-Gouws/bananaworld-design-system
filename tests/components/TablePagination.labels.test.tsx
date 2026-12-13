@@ -13,7 +13,15 @@ import {
   type TablePageState,
   type TablePaginationLabels,
 } from "../../src";
-import { TablePaginationAt6a25c8d } from "../fixtures/TablePagination.at-6a25c8d";
+import { TABLE_PAGINATION_6A25C8D } from "../fixtures/table-pagination-6a25c8d-html";
+import {
+  CELLS,
+  baseProps,
+  baseShapes,
+  clientHtml,
+  normaliseIds,
+  noop,
+} from "../fixtures/table-pagination-6a25c8d-shapes";
 
 // CR-DESIGN-SYSTEM-024 — `labels` lets an app translate the paging bar. Two promises are pinned here:
 // without `labels` the markup is byte-identical to 6a25c8d, and with Portuguese labels the structure
@@ -33,8 +41,6 @@ beforeAll(() => {
 
 afterEach(cleanup);
 
-const noop = (): void => {};
-
 const PT: Partial<TablePaginationLabels> = {
   previous: "Anterior",
   next: "Seguinte",
@@ -51,20 +57,11 @@ const PT: Partial<TablePaginationLabels> = {
   ),
 };
 
-// useId-derived ids differ between two renders of the same tree; the shape around them must not.
-const normaliseIds = (html: string): string =>
-  html.replace(/(id|aria-controls|aria-labelledby)="[^"]*"/g, '$1="X"');
+// The recorded 6a25c8d markup (CR-DESIGN-SYSTEM-031): one { server, client } pair per base shape, plus the
+// opened listbox. The shapes module is the matrix both the capture and this check use.
+type Pair = { readonly server: string; readonly client: string };
+const RECORDED: Readonly<Record<string, Pair | string>> = TABLE_PAGINATION_6A25C8D;
 
-const CELLS: ReadonlyArray<readonly [number, number, number]> = [
-  [1, 25, 312],
-  [7, 25, 312],
-  [13, 25, 312],
-  [4, 25, 100],
-  [1, 25, 0],
-  [13, 26, 313],
-  [9, 25, 100],
-];
-const PLACEMENTS = ["top", "bottom", undefined] as const;
 const LABEL_SHAPES: ReadonlyArray<Partial<TablePaginationLabels> | undefined | "omit"> = [
   "omit",
   undefined,
@@ -74,55 +71,29 @@ const LABEL_SHAPES: ReadonlyArray<Partial<TablePaginationLabels> | undefined | "
 ];
 
 describe("byte-identical when `labels` is absent (request item 2)", () => {
-  it("server markup AND client DOM equal the frozen 6a25c8d component across the matrix", () => {
+  it("server markup AND client DOM equal the recorded 6a25c8d markup across the matrix", () => {
     let compared = 0;
-    for (const [page, pageSize, totalCount] of CELLS) {
-      for (const placement of PLACEMENTS) {
-        for (const pageSizes of [undefined, [10, 20]]) {
-          for (const className of [undefined, "extra"]) {
-            for (const shape of LABEL_SHAPES) {
-              const base = {
-                page,
-                pageSize,
-                totalCount,
-                onChange: noop,
-                placement,
-                pageSizes,
-                className,
-              };
-              const next = shape === "omit" ? base : { ...base, labels: shape };
-              const before = <TablePaginationAt6a25c8d {...base} />;
-              const after = <TablePagination {...next} />;
+    for (const shape of baseShapes()) {
+      const recorded = RECORDED[shape.key] as Pair;
+      for (const labelShape of LABEL_SHAPES) {
+        const base = baseProps(shape);
+        const next = labelShape === "omit" ? base : { ...base, labels: labelShape };
 
-              expect(renderToString(after)).toBe(renderToString(before));
-
-              const a = render(before);
-              const htmlBefore = normaliseIds(a.container.innerHTML);
-              a.unmount();
-              const b = render(after);
-              expect(normaliseIds(b.container.innerHTML)).toBe(htmlBefore);
-              b.unmount();
-              compared += 1;
-            }
-          }
-        }
+        expect(renderToString(<TablePagination {...next} />)).toBe(recorded.server);
+        expect(clientHtml(<TablePagination {...next} />)).toBe(recorded.client);
+        compared += 1;
       }
     }
     expect(compared).toBe(CELLS.length * 3 * 2 * 2 * LABEL_SHAPES.length);
+    expect(compared).toBe(420);
     // ~8s on a CI runner (hundreds of full renders); the default 5s is too tight.
   }, 60_000);
 
   it("the opened picker's listbox is identical too", async () => {
     const user = userEvent.setup();
-    const props = { page: 2, pageSize: 25, totalCount: 312, onChange: noop };
-    const a = render(<TablePaginationAt6a25c8d {...props} />);
+    render(<TablePagination page={2} pageSize={25} totalCount={312} onChange={noop} />);
     await user.click(screen.getByRole("combobox", { name: "Rows per page" }));
-    const before = normaliseIds(screen.getByRole("listbox").outerHTML);
-    a.unmount();
-    cleanup();
-    render(<TablePagination {...props} />);
-    await user.click(screen.getByRole("combobox", { name: "Rows per page" }));
-    expect(normaliseIds(screen.getByRole("listbox").outerHTML)).toBe(before);
+    expect(normaliseIds(screen.getByRole("listbox").outerHTML)).toBe(RECORDED.listbox);
   });
 });
 
