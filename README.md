@@ -393,8 +393,11 @@ The app passes its own menu, words and colours (tokens); the kit reads no router
 - **Narrow.** Under 1024 px (`lg`) the menu button in the header opens the same menu in a left slide-out; choosing a
   screen, Esc or a tap outside closes it and focus returns to the button.
 - **Colours** come from the token classes only. The count pill uses the `warning` tokens.
-- **Dependencies.** `@radix-ui/react-accordion` and `@radix-ui/react-navigation-menu` (1.2.14, which shares
-  `react-dismissable-layer` with the other Radix packages; keep your own lock to one copy).
+- **Dependencies.** `@radix-ui/react-accordion` and `@radix-ui/react-navigation-menu` (pinned exactly
+  to 1.2.14, the tested version). 1.2.14 declares `react-dismissable-layer` 1.1.11 while the other Radix
+  packages resolve 1.1.12, which would leave two copies; this repo's override lifts it to 1.1.12. A consumer's
+  lock is its own, so add the same override (`"@radix-ui/react-dismissable-layer@<1.1.12": "1.1.12"`) in the
+  change that moves your pin, and confirm one copy with `pnpm why @radix-ui/react-dismissable-layer`.
 - **Consumers move their own pin to the MERGED sha**, never a branch sha.
 
 ## Local development

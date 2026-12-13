@@ -26,3 +26,26 @@ describe("pnpm.overrides", () => {
     expect(notes).not.toContain("sharp@<0.35.4");
   });
 });
+
+describe("navigation-menu pin", () => {
+  const root = resolve(__dirname, "../..");
+  const read = (f: string) => readFileSync(resolve(root, f), "utf8").replace(/\r\n/g, "\n");
+  const deps = (JSON.parse(read("package.json")) as { dependencies: Record<string, string> })
+    .dependencies;
+  const spec = deps["@radix-ui/react-navigation-menu"]!;
+
+  it("is an exact version, not a range", () => {
+    expect(spec).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it("the README names that same version", () => {
+    expect(read("README.md")).toContain(`pinned exactly\n  to ${spec}`);
+  });
+
+  it("the lock holds exactly one dismissable-layer copy", () => {
+    const entries = read("pnpm-lock.yaml").match(
+      /^ {2}'@radix-ui\/react-dismissable-layer@\d+\.\d+\.\d+':$/gm,
+    );
+    expect(entries).toHaveLength(1);
+  });
+});

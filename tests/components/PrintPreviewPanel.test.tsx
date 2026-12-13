@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -371,48 +372,73 @@ async function violations(root: Element): Promise<string[]> {
   return (await axe.run(root as HTMLElement, { iframes: false })).violations.map((v) => v.id);
 }
 
-describe("accessibility inside a real host", () => {
-  it("has no axe violations loading, ready and failed, inside a Sheet", async () => {
-    render(
+type Host = (panel: ReactNode) => ReactNode;
+const HOSTS: [string, Host][] = [
+  [
+    "Sheet",
+    (panel) => (
       <Sheet open>
         <SheetContent>
           <SheetHeader>
             <SheetTitle>Note</SheetTitle>
             <SheetDescription>Preview</SheetDescription>
           </SheetHeader>
-          <SheetBody>
-            <PrintPreviewPanel {...baseProps()} load={() => new Promise<Blob>(() => {})} />
-          </SheetBody>
+          <SheetBody>{panel}</SheetBody>
         </SheetContent>
-      </Sheet>,
-    );
-    expect(await violations(document.querySelector("[role=dialog]")!)).toEqual([]);
-  });
-
-  it("has no axe violations ready, inside a SlideOver", async () => {
-    render(
+      </Sheet>
+    ),
+  ],
+  [
+    "SlideOver",
+    (panel) => (
       <SlideOver open>
         <SlideOverContent>
           <SlideOverHeader>
             <SlideOverTitle>Note</SlideOverTitle>
             <SlideOverDescription>Preview</SlideOverDescription>
           </SlideOverHeader>
-          <SlideOverBody>
-            <PrintPreviewPanel {...baseProps()} />
-          </SlideOverBody>
+          <SlideOverBody>{panel}</SlideOverBody>
         </SlideOverContent>
-      </SlideOver>,
-    );
-    await ready();
-    expect(await violations(document.querySelector("[role=dialog]")!)).toEqual([]);
-  });
+      </SlideOver>
+    ),
+  ],
+];
 
-  it("has no axe violations with no viewer and after a failure", async () => {
-    setViewer(false);
-    const { view } = setup({ print: async () => Promise.reject(new Error("x")) });
-    await flush();
-    fireEvent.click(printBtn());
-    await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
-    expect(await violations(view.container)).toEqual([]);
+const STATES: [string, () => Partial<PrintPreviewPanelProps>, () => Promise<unknown>][] = [
+  [
+    "loading",
+    () => ({ load: () => new Promise<Blob>(() => {}) }),
+    async () => expect(screen.getByText(WORDS.loading)).toBeTruthy(),
+  ],
+  ["ready", () => ({}), ready],
+  [
+    "preview failed",
+    () => ({ load: () => Promise.reject(new Error("x")) }),
+    () => waitFor(() => expect(screen.getByText(WORDS.failed)).toBeTruthy()),
+  ],
+  [
+    "no viewer",
+    () => {
+      setViewer(false);
+      return {};
+    },
+    () => waitFor(() => expect(screen.getByText(WORDS.noViewer)).toBeTruthy()),
+  ],
+  [
+    "action failed",
+    () => ({ print: () => Promise.reject(new Error("x")) }),
+    async () => {
+      await ready();
+      fireEvent.click(printBtn());
+      await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
+    },
+  ],
+];
+
+describe.each(HOSTS)("accessibility inside a real %s", (_name, host) => {
+  it.each(STATES)("has no axe violations: %s", async (_state, makeProps, reach) => {
+    render(host(<PrintPreviewPanel {...baseProps()} {...makeProps()} />));
+    await reach();
+    expect(await violations(document.querySelector("[role=dialog]")!)).toEqual([]);
   });
 });

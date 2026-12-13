@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "../lib";
@@ -58,6 +58,32 @@ export interface AppShellProps {
   readonly children: ReactNode;
 }
 
+/**
+ * The slide-out panel. Rendered inside the Dialog portal, so it mounts on every open and its state
+ * starts again at -100%; two animation frames let the browser paint there before the flip, so the
+ * transition runs. Closing unmounts at once (a forced-mounted modal would hide the page from
+ * assistive technology while closed).
+ */
+function SlidePanel({ className, ...rest }: ComponentProps<typeof Dialog.Content>) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setShown(true));
+    });
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, []);
+  return (
+    <Dialog.Content
+      {...rest}
+      className={cn(className, shown ? "translate-x-0" : "-translate-x-full")}
+    />
+  );
+}
+
 /** The slide-out: the same SideMenu in a left-anchored Radix Dialog (focus trap, Esc, scrim tap). */
 function SlideOutMenu(props: {
   shell: AppShellProps;
@@ -66,20 +92,16 @@ function SlideOutMenu(props: {
   close: () => void;
 }) {
   const { shell } = props;
-  // Mounts at translate -100%, then slides in; closing unmounts (no plugin needed in the consumer).
-  const [shown, setShown] = useState(false);
-  useEffect(() => setShown(true), []);
   return (
     <Dialog.Portal>
       {/* bg-fg + opacity (not bg-fg/40): the token is a CSS variable, so an alpha modifier needs a consumer config that supports it. */}
       <Dialog.Overlay className="fixed inset-0 z-[var(--z-overlay)] bg-fg opacity-40" />
-      <Dialog.Content
+      <SlidePanel
         aria-describedby={undefined}
         className={cn(
           "fixed inset-y-0 left-0 z-[var(--z-modal)] w-[var(--layout-sidebar-width)] max-w-[85vw]",
           "border-r border-border bg-surface shadow-lg focus:outline-none",
           "transition-transform duration-200 motion-reduce:transition-none",
-          shown ? "translate-x-0" : "-translate-x-full",
         )}
       >
         <Dialog.Title className="sr-only">{shell.brand.name}</Dialog.Title>
@@ -97,7 +119,7 @@ function SlideOutMenu(props: {
             </Dialog.Close>
           }
         />
-      </Dialog.Content>
+      </SlidePanel>
     </Dialog.Portal>
   );
 }
