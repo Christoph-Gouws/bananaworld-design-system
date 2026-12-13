@@ -4,3 +4,6 @@ dist/
 .DS_Store
 .env*
 !.env.example
+
+# Render gallery build (scripts/design/render-surfaces.mjs)
+.render-gallery/

@@ -1,0 +1,31 @@
+/* The render gallery's stylesheet: the kit's tokens and themes, then Tailwind 3, then the base layer the apps share
+ * (copied from bananaworld-ph/src/app/globals.css, which copied bananaworld-dc). Nothing here styles a kit part. */
+@import "../../../src/lib/tokens.css";
+@import "../../../src/lib/themes/packhouse.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-body);
+  }
+}
