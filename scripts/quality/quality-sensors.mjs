@@ -129,6 +129,8 @@ export function guidanceFor(id, guideText) {
  * value, a regex follows an operator. This is the standard lexer shortcut and it is right almost
  * always — `scanFile` verifies the outcome (final depth 0) rather than trusting it.
  */
+// QUALITY-JUSTIFY RC-01 — a single-pass lexer: the comment, string, template and regex states nest by nature, and flattening them would hide which state each branch belongs to
+// QUALITY-JUSTIFY RC-04 — one job (blank non-code while keeping offsets): splitting it means helpers sharing the cursor and every state flag, which the guide calls hiding the problem
 export function stripNonCode(text) {
   const src = String(text ?? '');
   const code = new Array(src.length);
@@ -218,6 +220,7 @@ const CONTROL_KEYWORD = /\b(if|for|while|switch|try|catch|else|do)\b/;
  * conditions under-reports exactly the functions most likely to be over-nested, and it under-reports
  * SILENTLY, which is the failure mode this whole pack exists to stop.
  */
+// QUALITY-JUSTIFY RC-04 — one pass over the braces that must track function boundaries and control depth together; separate passes would disagree on where a function ends
 export function scanFunctions(codeText) {
   const fns = [];
   let depth = 0;             // total brace depth (function boundaries)
@@ -281,7 +284,9 @@ export function scanFunctions(codeText) {
  *  justification that merely restates the threshold is not one. */
 export function scanJustifications(commentText) {
   const out = [];
-  commentText.split('\n').forEach((line, idx) => {
+  // /\r?\n/ (2026-12-01): a CRLF line kept its \r, so `(.*)$` never matched and every justification in a
+  // Windows-checked-out file was ignored. scanFile() also normalises; this guards direct callers.
+  commentText.split(/\r?\n/).forEach((line, idx) => {
     const m = line.match(/QUALITY-JUSTIFY\s+((?:RC|CE)-\d{2})\s*[—:-]+\s*(.*)$/);
     if (m) out.push({ rule: m[1], line: idx + 1, reason: m[2].trim(), words: m[2].trim().split(/\s+/).filter(Boolean).length });
   });
@@ -337,7 +342,12 @@ const matchesAny = (rel, globs) => (globs || []).some((g) => globToRe(g).test(re
  * findings — never a silent pass. Guessing which folder is a "component" or a "wiring module" is how
  * a sensor reports zero because it looked nowhere.
  */
-export function scanFile({ file, text, config = {} }) {
+export function scanFile({ file, text: raw, config = {} }) {
+  // ONE line-ending form for everything below (2026-12-01). A Windows checkout (core.autocrlf) hands every
+  // file over with CRLF; the trailing \r hid every QUALITY-JUSTIFY from scanJustifications and made the habit
+  // push gate report already-justified findings. Normalising here covers every caller (CLI, runScan,
+  // design-ratchet) and keeps line numbers identical — a \r\n pair is one line either way.
+  const text = String(raw ?? '').replace(/\r\n?/g, '\n');
   const findings = [];
   const notes = [];
   const { code, comments, literals } = stripNonCode(text);
@@ -791,108 +801,71 @@ export function changedArgPaths(argv) {
   return out;
 }
 
-function main(argv) {
-  const arg = (name, dflt = null) => { const i = argv.indexOf(name); return i > -1 ? argv[i + 1] : dflt; };
-  const has = (name) => argv.includes(name);
+const USAGE = [
+  'usage: quality-sensors.mjs --project <dir> [options]',
+  '  --config <file>       per-project config (default <project>/quality-sensors.json)',
+  '  --changed a.ts b.ts   scan only these files (space- OR comma-separated; the Stage 05 scope)',
+  '  --json <file>         write the full findings as JSON',
+  '  --scorecard <dir>     FILL the Stage 05 scorecards into <dir> (readable-code + centrality)',
+  '  --templates <dir>     scorecard templates (default: AI Dev Team 6 _config/scorecards)',
+  '  --epic/--milestone/--date/--name   header values stamped into the filled scorecards',
+  '  --status              print which dimensions are sensed and which are not, and why',
+  '  --strict              exit 1 when there are open findings (nothing wires this yet)',
+].join('\n');
 
-  if (has('--status')) { console.log(renderStatus()); return 0; }
+/** The per-project config at `configPath` ({} when there is none). → { config } | { error } */
+function loadConfig(configPath) {
+  if (!existsSync(configPath)) return { config: {} };
+  try { return { config: JSON.parse(readFileSync(configPath, 'utf8')) }; }
+  catch (e) { return { error: `config unreadable (${configPath}): ${e.message}` }; }
+}
 
-  const project = arg('--project');
-  if (!project) {
-    console.error([
-      'usage: quality-sensors.mjs --project <dir> [options]',
-      '  --config <file>       per-project config (default <project>/quality-sensors.json)',
-      '  --changed a.ts b.ts   scan only these files (space- OR comma-separated; the Stage 05 scope)',
-      '  --json <file>         write the full findings as JSON',
-      '  --scorecard <dir>     FILL the Stage 05 scorecards into <dir> (readable-code + centrality)',
-      '  --templates <dir>     scorecard templates (default: AI Dev Team 6 _config/scorecards)',
-      '  --epic/--milestone/--date/--name   header values stamped into the filled scorecards',
-      '  --status              print which dimensions are sensed and which are not, and why',
-      '  --strict              exit 1 when there are open findings (nothing wires this yet)',
-    ].join('\n'));
-    return 2;
-  }
-  const root = resolve(project);
-  if (!existsSync(root)) { console.error(`no such project directory: ${root}`); return 2; }
-
-  const configPath = arg('--config', join(root, 'quality-sensors.json'));
-  let config = {};
-  if (existsSync(configPath)) {
-    try { config = JSON.parse(readFileSync(configPath, 'utf8')); }
-    catch (e) { console.error(`config unreadable (${configPath}): ${e.message}`); return 2; }
-  }
-
-  const requested = changedArgPaths(argv);
-  if (requested && requested.length === 0) {
-    console.error('--changed was given no paths. Name the changed files (space- or comma-separated), or drop the flag to scan the whole project.');
-    return 2;
-  }
-  // A requested path that cannot be read is REPORTED, never dropped in silence. A changed-files list
-  // legitimately contains deletions and renames, so this is not an error — but the difference between
-  // "58 requested" and "57 scanned" has to reach the reader, because that gap is exactly the defect
-  // this flag shipped with.
-  //
-  // A requested path that is not CODE is also reported, never scanned. Every sensed dimension is a
-  // code measure (nesting, function and file length, duplicate helpers), and the whole-tree walk has
-  // always kept to CODE_EXT — but --changed took whatever it was handed, so a Stage 05 run fed
-  // `git diff --name-only` measured a milestone's decision log as a 310-line "file" and BLOCKED
-  // RC-05 on a markdown ledger (xero-app-engine EPIC-001-M-01, 2026-09-29). The two scopes must
-  // mean the same thing: code only.
+/**
+ * Which files this run scans. A requested path that cannot be read is REPORTED, never dropped in
+ * silence. A changed-files list legitimately contains deletions and renames, so this is not an error —
+ * but the difference between "58 requested" and "57 scanned" has to reach the reader, because that gap
+ * is exactly the defect this flag shipped with.
+ *
+ * A requested path that is not CODE is also reported, never scanned. Every sensed dimension is a code
+ * measure (nesting, function and file length, duplicate helpers), and the whole-tree walk has always
+ * kept to CODE_EXT — but --changed took whatever it was handed, so a Stage 05 run fed
+ * `git diff --name-only` measured a milestone's decision log as a 310-line "file" and BLOCKED RC-05 on a
+ * markdown ledger (xero-app-engine EPIC-001-M-01, 2026-09-29). The two scopes must mean the same thing:
+ * code only.
+ */
+function resolveScanFiles(root, requested, config) {
   const skipped = [];
   const notCode = [];
   const absFiles = [];
-  if (requested) {
-    for (const raw of requested) {
-      const abs = resolve(root, raw);
-      if (!CODE_EXT.test(abs)) notCode.push(raw);
-      else if (existsSync(abs) && statSync(abs).isFile()) absFiles.push(abs);
-      else skipped.push(raw);
-    }
-  } else {
-    absFiles.push(...collectFiles(root, config.ignoreDirs || DEFAULT_IGNORE));
+  if (!requested) return { absFiles: collectFiles(root, config.ignoreDirs || DEFAULT_IGNORE), skipped, notCode };
+  for (const raw of requested) {
+    const abs = resolve(root, raw);
+    if (!CODE_EXT.test(abs)) notCode.push(raw);
+    else if (existsSync(abs) && statSync(abs).isFile()) absFiles.push(abs);
+    else skipped.push(raw);
   }
+  return { absFiles, skipped, notCode };
+}
 
-  const rel = (f) => relative(root, f).split(sep).join('/');
-  const files = absFiles.map((f) => ({ file: rel(f), text: readFileSync(f, 'utf8') }));
-  const { findings, notes, summary, unconfigured } = runScan({ files, config });
-
-  const jsonOut = arg('--json');
-  if (jsonOut) {
-    // `scope` travels with the evidence: a later reader can tell what the scan was ASKED to cover,
-    // not only what it managed to read.
-    const scope = { requested: requested ? requested.length : null, scanned: summary.filesScanned, skipped, notCode };
-    writeFileSync(jsonOut, JSON.stringify({ project: root, scope, summary, unconfigured, notes, findings }, null, 2), 'utf8');
-    console.log(`wrote ${jsonOut}`);
+/** --scorecard: fill the two Stage 05 forms into `outDir`. → null on success, or the usage error to print. */
+function writeScorecards({ outDir, templatesDir, findings, meta }) {
+  if (!existsSync(templatesDir)) return `no scorecard templates at ${templatesDir} — pass --templates <dir> (a team's _config/scorecards)`;
+  if (!existsSync(outDir)) return `no such output directory: ${outDir}`;
+  for (const [outName, sc] of Object.entries(SCORECARDS)) {
+    const tpl = join(templatesDir, sc.template);
+    if (!existsSync(tpl)) return `missing template ${tpl}`;
+    const filled = fillScorecard({
+      template: readFileSync(tpl, 'utf8'), prefix: sc.prefix, dimensions: sc.dimensions, findings, meta,
+    });
+    writeFileSync(join(outDir, outName), filled.text, 'utf8');
+    console.log(`wrote ${join(outDir, outName)} — ${filled.overall} (${filled.passing} machine-PASS, ${filled.blocked} blocked, ${filled.judgment} awaiting judgment)`);
   }
+  return null;
+}
 
-  // ---- --scorecard: fill the two Stage 05 forms ---------------------------------------------------
-  const scorecardOut = arg('--scorecard');
-  if (scorecardOut) {
-    const templatesDir = arg('--templates', join(REPO_ROOT, 'teams', 'AI Dev Team 6', '_config', 'scorecards'));
-    if (!existsSync(templatesDir)) {
-      console.error(`no scorecard templates at ${templatesDir} — pass --templates <dir> (a team's _config/scorecards)`);
-      return 2;
-    }
-    if (!existsSync(scorecardOut)) { console.error(`no such output directory: ${scorecardOut}`); return 2; }
-    const meta = {
-      'PROJECT-NAME': arg('--name', rel(root) || root),
-      'EPIC-ID': arg('--epic', 'n/a'),
-      'MILESTONE-ID': arg('--milestone', 'n/a'),
-      'YYYY-MM-DD': arg('--date', 'unset — fill at Stage 05'),
-      'AGENT-NAME': 'quality-sensors.mjs (machine rows) + Code Reviewer and Refactor Agent (judgment rows)',
-    };
-    for (const [outName, sc] of Object.entries(SCORECARDS)) {
-      const tpl = join(templatesDir, sc.template);
-      if (!existsSync(tpl)) { console.error(`missing template ${tpl}`); return 2; }
-      const filled = fillScorecard({
-        template: readFileSync(tpl, 'utf8'), prefix: sc.prefix, dimensions: sc.dimensions, findings, meta,
-      });
-      writeFileSync(join(scorecardOut, outName), filled.text, 'utf8');
-      console.log(`wrote ${join(scorecardOut, outName)} — ${filled.overall} (${filled.passing} machine-PASS, ${filled.blocked} blocked, ${filled.judgment} awaiting judgment)`);
-    }
-  }
-
-  console.log(`# Quality sensors — ${rel(root) || root}\n`);
+/** The markdown report on stdout: scope warnings, the per-dimension table, then the worst findings. */
+function printReport({ label, requested, skipped, notCode, unconfigured, notes, summary, findings }) {
+  console.log(`# Quality sensors — ${label}\n`);
   console.log(`Scanned **${summary.filesScanned}** file(s)${requested ? ` of **${requested.length}** requested` : ''}. **${summary.open}** open finding(s), ${summary.justified} justified, ${summary.weakJustifications} weak justification(s).\n`);
   if (skipped.length) {
     console.log(`- [!] **${skipped.length} requested path(s) could not be read and were NOT scanned** (deleted, renamed or mistyped): ${skipped.map((s) => `\`${s}\``).join(', ')}\n`);
@@ -921,7 +894,61 @@ function main(argv) {
     for (const f of worst) console.log(`| ${f.rule} | \`${f.guidanceId}\` | ${f.file}:${f.line} | ${f.measured} | ${f.detail} |`);
   }
   console.log(`\n${summary.open === 0 ? 'CLEAN — no open findings on the sensed dimensions.' : `${summary.open} open finding(s). Read the \`GUIDE-*\` entry before changing anything: the guide's anti-gaming clause is the point.`}`);
+}
 
+/** The CLI: read the arguments, scan, write what was asked for, report. (Split 2026-12-01 — RC-04.) */
+function main(argv) {
+  const arg = (name, dflt = null) => { const i = argv.indexOf(name); return i > -1 ? argv[i + 1] : dflt; };
+  const has = (name) => argv.includes(name);
+
+  if (has('--status')) { console.log(renderStatus()); return 0; }
+
+  const project = arg('--project');
+  if (!project) { console.error(USAGE); return 2; }
+  const root = resolve(project);
+  if (!existsSync(root)) { console.error(`no such project directory: ${root}`); return 2; }
+
+  const { config, error } = loadConfig(arg('--config', join(root, 'quality-sensors.json')));
+  if (error) { console.error(error); return 2; }
+
+  const requested = changedArgPaths(argv);
+  if (requested && requested.length === 0) {
+    console.error('--changed was given no paths. Name the changed files (space- or comma-separated), or drop the flag to scan the whole project.');
+    return 2;
+  }
+  const { absFiles, skipped, notCode } = resolveScanFiles(root, requested, config);
+
+  const rel = (f) => relative(root, f).split(sep).join('/');
+  const files = absFiles.map((f) => ({ file: rel(f), text: readFileSync(f, 'utf8') }));
+  const { findings, notes, summary, unconfigured } = runScan({ files, config });
+
+  const jsonOut = arg('--json');
+  if (jsonOut) {
+    // `scope` travels with the evidence: a later reader can tell what the scan was ASKED to cover,
+    // not only what it managed to read.
+    const scope = { requested: requested ? requested.length : null, scanned: summary.filesScanned, skipped, notCode };
+    writeFileSync(jsonOut, JSON.stringify({ project: root, scope, summary, unconfigured, notes, findings }, null, 2), 'utf8');
+    console.log(`wrote ${jsonOut}`);
+  }
+
+  const scorecardOut = arg('--scorecard');
+  if (scorecardOut) {
+    const problem = writeScorecards({
+      outDir: scorecardOut,
+      templatesDir: arg('--templates', join(REPO_ROOT, 'teams', 'AI Dev Team 6', '_config', 'scorecards')),
+      findings,
+      meta: {
+        'PROJECT-NAME': arg('--name', rel(root) || root),
+        'EPIC-ID': arg('--epic', 'n/a'),
+        'MILESTONE-ID': arg('--milestone', 'n/a'),
+        'YYYY-MM-DD': arg('--date', 'unset — fill at Stage 05'),
+        'AGENT-NAME': 'quality-sensors.mjs (machine rows) + Code Reviewer and Refactor Agent (judgment rows)',
+      },
+    });
+    if (problem) { console.error(problem); return 2; }
+  }
+
+  printReport({ label: rel(root) || root, requested, skipped, notCode, unconfigured, notes, summary, findings });
   return has('--strict') && summary.open > 0 ? 1 : 0;
 }
 

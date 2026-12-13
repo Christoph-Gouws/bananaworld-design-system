@@ -36,6 +36,18 @@
  * open, so it does not count. New justifications are LISTED in the output, never blocked: the valve
  * is legitimate, and judging a waiver belongs to the independent review, not to a counter.
  *
+ * 🔴 BUT THE NUMBER OF WAIVERS MAY NOT GROW (owner 2026-12-06, after "All code is slop except mine",
+ * AI Engineer). Agents treat a written justification as permission: the next agent copies the excused
+ * shortcut "since it looks like the established pattern", and DC carried 95 QUALITY-JUSTIFY comments by
+ * 2026-09-26. So every escape hatch is COUNTED, per kind (`waivers:<kind>`, see WAIVER_KINDS): any one
+ * waiver is still allowed, but a change that adds one must remove one, or fix the design instead. The
+ * count is textual (a marker inside a string counts too): crude, stable, and the same on every machine.
+ * ADOPTION: the family is gated only once the baseline carries `waivers:adopted` (1). A baseline written
+ * before this rule has no marker, so on arrival nothing changes and no app goes red; an app adopts with
+ * `--adopt-waivers`, which records today's counts. CI accepts that one PR (the base has not adopted, the
+ * PR's counts equal the code); from then on the line only moves down like every other count. `--init`
+ * adopts from birth.
+ *
  * 🔴 A COUNT CANNOT SEE A LONG FUNCTION GETTING LONGER (2026-11-29, owner-approved). An over-limit
  * function that grows is still ONE finding, so the count stays put and the change passes: DC's
  * `BrowserReceivingForm` went 1,083 -> 1,092 lines under this gate, and `listDispatchableOrders` was
@@ -58,6 +70,7 @@
  *   node scripts/quality/design-ratchet.mjs --changed-since <ref>   # also: fail grown functions, list findings in files changed since <ref>
  *   node scripts/quality/design-ratchet.mjs --update           # lower the baseline to today's counts (never raises)
  *   node scripts/quality/design-ratchet.mjs --init             # write the first baseline (refuses if one exists)
+ *   node scripts/quality/design-ratchet.mjs --adopt-waivers    # start gating the waiver counts at today's values (once per app)
  *   node <main's copy>/design-ratchet.mjs --project . --config <main's quality-sensors.json> --against <main's baseline>   # CI
  * Exit: 0 no worse · 1 worse, a grown function, or the baseline file breaks its bounds · 2 usage error or a scan that could not run.
  */
@@ -85,6 +98,40 @@ export const GATE_FILES = [DEFAULT_CONFIG, DEFAULT_BASELINE, `${OWN_DIR}/design-
  *   `unparseable`         files the sensor could not parse (their structural findings are suppressed,
  *                         so an unparseable file would otherwise HIDE debt — it counts on its own)
  */
+export const WAIVER_FAMILY = 'waivers:';
+export const WAIVER_ADOPTED = 'waivers:adopted';
+/** Every escape hatch a change can write to get past a check, by kind. Textual on purpose (see the header). */
+export const WAIVER_KINDS = {
+  'quality-justify': /QUALITY-JUSTIFY\b/g,
+  'eslint-disable': /eslint-disable(?:-next-line|-line)?\b/g,
+  'ts-suppress': /@ts-(?:ignore|nocheck|expect-error)\b/g,
+  'coverage-ignore': /\b(?:istanbul|c8|v8) ignore\b/g,
+  // Only a test switched off OUTRIGHT (`it.skip('name', …)`). A CONDITIONAL skip — `test.skip(flagOff, 'reason')`,
+  // the pattern for a feature switched off on this server — is legitimate and new specs need it (DC: ~200 of them).
+  // The backtick is written \x60: an app's own source scanners (CRM's source-scan-blind-spot suite) read an
+  // unpaired backtick in this vendored copy as a swallowed template literal.
+  'test-skip': /\b(?:it|test|describe)\.(?:skip|todo)\s*\(\s*['"\x60]/g,
+};
+
+/** `waivers:<kind>` counts across the scanned files, plus the adoption marker. Kinds at 0 are omitted. PURE. */
+export function waiverCounts(files) {
+  const out = { [WAIVER_ADOPTED]: 1 };
+  for (const [kind, re] of Object.entries(WAIVER_KINDS)) {
+    const n = files.reduce((a, f) => a + (String(f.text).match(re) || []).length, 0);
+    if (n) out[`${WAIVER_FAMILY}${kind}`] = n;
+  }
+  return out;
+}
+
+const isWaiverKey = (k) => k.startsWith(WAIVER_FAMILY);
+/** Has this baseline adopted the waiver family? PURE. */
+export const waiversAdopted = (baseline) => (baseline[WAIVER_ADOPTED] ?? 0) > 0;
+/** A baseline that has not adopted the waiver family does not gate it: drop the family from `current`. PURE. */
+export function gatedBy(current, baseline) {
+  if (waiversAdopted(baseline)) return current;
+  return Object.fromEntries(Object.entries(current).filter(([k]) => !isWaiverKey(k)));
+}
+
 export function metricsFrom({ findings, notes }) {
   const open = findings.filter((f) => !f.justified);
   const metrics = {};
@@ -98,6 +145,7 @@ export function metricsFrom({ findings, notes }) {
 
 /** Every key that is higher now than in `baseline` (a key the baseline lacks counts as 0 there). */
 export function worsened(current, baseline) {
+  current = gatedBy(current, baseline);
   return Object.keys(current)
     .filter((k) => current[k] > (baseline[k] ?? 0))
     .sort()
@@ -119,6 +167,7 @@ export function improved(current, baseline) {
  */
 export function lowered(current, baseline) {
   if (worsened(current, baseline).length > 0) return null;
+  current = gatedBy(current, baseline); // --update never adopts the waiver family by itself
   const out = {};
   for (const k of new Set([...Object.keys(current), ...Object.keys(baseline)])) {
     const v = Math.min(current[k] ?? 0, baseline[k] ?? 0);
@@ -134,7 +183,16 @@ export function lowered(current, baseline) {
  */
 export function outOfBounds(committed, { current, base }) {
   const problems = [];
+  const baseGates = waiversAdopted(base);
+  const adopting = !baseGates && waiversAdopted(committed);
   for (const k of new Set([...Object.keys(committed), ...Object.keys(base), ...Object.keys(current)])) {
+    if (isWaiverKey(k) && !baseGates) {
+      // Not gated on the base yet: ignore the family, unless THIS PR adopts it, when it must record the code exactly.
+      if (adopting && (committed[k] ?? 0) !== (current[k] ?? 0)) {
+        problems.push(`${k}: adopting the waiver counts, the baseline says ${committed[k] ?? 0} but the code has ${current[k] ?? 0}. Run \`node scripts/quality/design-ratchet.mjs --adopt-waivers\` on the base branch's baseline.`);
+      }
+      continue;
+    }
     const c = committed[k] ?? 0;
     const b = base[k] ?? 0;
     const now = current[k] ?? 0;
@@ -156,6 +214,7 @@ export function describe(key) {
   }
   if (key.startsWith('copies:')) return `${key.slice(7)}() copied into N files`;
   if (key === 'unparseable') return 'files the sensor could not parse';
+  if (isWaiverKey(key)) return `${key.slice(WAIVER_FAMILY.length)} waivers (an escape hatch past a check: remove one elsewhere, or fix the design instead)`;
   return key;
 }
 
@@ -237,7 +296,7 @@ export function scanRepo(root, configPath = join(root, DEFAULT_CONFIG)) {
     .filter((f) => existsSync(join(root, f)))
     .map((f) => ({ file: f, text: readFileSync(join(root, f), 'utf8').replace(/\r\n/g, '\n') }));
   const scan = runScan({ files, config });
-  return { ...scan, metrics: metricsFrom(scan) };
+  return { ...scan, metrics: { ...metricsFrom(scan), ...waiverCounts(files) } };
 }
 
 export function readBaseline(path) {
@@ -341,6 +400,18 @@ function runInit(root, baselinePath, current) {
   return 0;
 }
 
+function runAdoptWaivers(baselinePath, current, committed) {
+  if (waiversAdopted(committed)) {
+    console.error('design-ratchet: the waiver counts are already gated here. Nothing to adopt.');
+    return 2;
+  }
+  const family = Object.fromEntries(Object.entries(current).filter(([k]) => isWaiverKey(k)));
+  writeBaseline(baselinePath, { ...committed, ...family });
+  const kinds = Object.entries(family).filter(([k]) => k !== WAIVER_ADOPTED).map(([k, v]) => `${k.slice(WAIVER_FAMILY.length)} ${v}`);
+  console.log(`design-ratchet: the waiver counts are now gated at today's values: ${kinds.join(', ') || 'none'}.`);
+  return 0;
+}
+
 function runUpdate(baselinePath, current, committed) {
   const next = lowered(current, committed);
   if (next === null) {
@@ -406,6 +477,7 @@ function main(argv) {
   }
   const committed = readBaseline(baselinePath);
   if (has('--update')) return runUpdate(baselinePath, scan.metrics, committed);
+  if (has('--adopt-waivers')) return runAdoptWaivers(baselinePath, scan.metrics, committed);
   return runCheck({ root, scan, committed, againstPath: arg('--against'), since: arg('--changed-since') });
 }
 
