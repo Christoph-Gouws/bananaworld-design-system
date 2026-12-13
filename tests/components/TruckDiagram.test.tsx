@@ -254,6 +254,15 @@ describe("TruckDiagram compact", () => {
     }
   });
 
+  it("compact cells carry no bare min-h-10 token, only the max-sm one", () => {
+    const { container } = render(<TruckDiagram {...shared} density="compact" />);
+    for (const c of cellsOf(container)) {
+      const tokens = c.className.split(/\s+/);
+      expect(tokens).not.toContain("min-h-10");
+      expect(tokens).toContain("max-sm:min-h-10");
+    }
+  });
+
   it("default and density=default keep the shipped strings and the same markup", () => {
     const none = renderToString(<TruckDiagram {...shared} />);
     expect(renderToString(<TruckDiagram {...shared} density="default" />)).toBe(none);

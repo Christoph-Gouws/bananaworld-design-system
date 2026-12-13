@@ -354,6 +354,29 @@ describe("narrow slide-out", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("slides in on every open: starts at -100%, settles at 0 after two frames", async () => {
+    const queue: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => queue.push(cb));
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+    const flushFrames = () =>
+      act(() => {
+        for (let guard = 0; queue.length > 0 && guard < 10; guard++) queue.shift()!(0);
+      });
+    const user = userEvent.setup();
+    render(shell());
+    for (let round = 0; round < 2; round++) {
+      await user.click(screen.getByRole("button", { name: "Open menu" }));
+      const dialog = await screen.findByRole("dialog");
+      expect(dialog.className).toContain("-translate-x-full");
+      await flushFrames();
+      expect(dialog.className).toContain("translate-x-0");
+      expect(dialog.className).not.toContain("-translate-x-full");
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).toBeNull();
+    }
+    vi.unstubAllGlobals();
+  });
+
   it("shows the compact title in place of the breadcrumb when given", () => {
     render(shell({ compactTitle: <span>Compact</span> }));
     expect(screen.getByText("Compact")).toBeInTheDocument();
