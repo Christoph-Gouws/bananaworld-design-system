@@ -48,7 +48,9 @@ The plan's extra specs in `Link.outOfFlow.test.tsx` and `StatTile.test.tsx` were
 
 ## Self-render of the design frames
 
-`node scripts/design/render-surfaces.mjs` for `stat-row-phone` and `link-waiting` was run at 390 and 1440 px. The 390 px PNGs were viewed; the 1440 px PNGs were rendered but not viewed in this session. The phone tiles show "pal." dropping under "2 814,00", the figure whole, and both tiles inside the panel. The menu link's ring sits just past the icon for the icon-only link and just after "Orders" for the word link. The reference pictures carry annotation captions that are not part of the screen; the render does not reproduce them.
+`node scripts/design/render-surfaces.mjs` for `stat-row-phone` and `link-waiting` was run at 390 and 1440 px, and every PNG was viewed.
+
+Design round 2 (the picture check found the too-wide figure was never drawn): the `stat-row-phone` sample in `scripts/design/gallery/surfaces.tsx` now has the second figure as "12 345 678 9", which runs past its tile's right edge into the panel padding and is shown whole. The first attempt, "12 345 678 901", ran off the 390 px viewport and was clipped by the picture edge, so it was shortened. The reference picture's "12 345 678" is a fitting sample and was not changed; the owner brief says sample data need not match. The phone tiles show "pal." dropping under "2 814,00", the figure whole, and both tiles inside the panel. The menu link's ring sits just past the icon for the icon-only link and just after "Orders" for the word link. The reference pictures carry annotation captions that are not part of the screen; the render does not reproduce them.
 
 ## Known issues and debt left knowingly
 

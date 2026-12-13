@@ -19,7 +19,8 @@ export interface GallerySurface {
 }
 
 export const SURFACES: Record<string, GallerySurface> = {
-  // CR-DESIGN-SYSTEM-027: two summary tiles on a phone; the second figure is wider than its tile.
+  // Two summary tiles on a phone. The second figure is wider than its tile, so the picture shows a
+  // figure running past the tile's edge whole, which is the state the layout is about.
   "stat-row-phone": {
     theme: "packhouse",
     draw: () => (
@@ -35,13 +36,13 @@ export const SURFACES: Record<string, GallerySurface> = {
               sub="since 06:00"
               accent
             />
-            <StatTile label="Bunches in" value="12 345 678" sub="since 06:00" accent />
+            <StatTile label="Bunches in" value="12 345 678 9" sub="since 06:00" accent />
           </StatTileRow>
         </div>
       </div>
     ),
   },
-  // CR-DESIGN-SYSTEM-027: a menu link with only an icon (its name hidden) and one with words, both while the next page loads.
+  // A menu link with only an icon (its name hidden) and one with words, both while the next page loads.
   "link-waiting": {
     linksWaiting: true,
     settleMs: 400,
