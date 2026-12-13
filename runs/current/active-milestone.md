@@ -1,19 +1,19 @@
 # Active unit — `bananaworld-design-system`
 
 > This is a FILE, not a unit folder. It records what is currently in flight.
-> Updated 2026-11-24.
+> Updated 2026-12-13.
 
-## Current: CR-DESIGN-SYSTEM-035 — StatTile tones / link label / label case, AttentionItem, CountBadge (kit 0.16.0) — **BUILT, CLOSED OUT, PUSHED**
+## Current: CR-DESIGN-SYSTEM-017 — postcss floor, Dependabot majors ignored, Docker-Hub-free SAST, required-check list — **BUILT, CLOSED OUT, PUSHED (no PR; conductor opens it)**
 
 | Field | Value |
 |---|---|
-| Unit type | **Change Request**, archived to `runs/change-33/` |
-| Branch | `change/cr-design-system-035`, off `origin/main` @ `306e76f` |
-| Layout · ship mode | **A** · **on-green** |
-| Build status | 971/971; typecheck clean; mutations 9/9; Edge proof ALL PASS (73 checks) |
-| Remaining | Nothing in this repo. The packhouse pins the merged sha |
+| Unit type | **Change Request**, archived to `runs/change-15/` |
+| Branch | `change/cr-design-system-017`, off `origin/main` |
+| Layout · ship mode | **n/a (not UI-bearing)** · **on-green** |
+| Build status | locked tests 41/41; full suite 1012/1012; typecheck clean; ratchet PASS; prod audit exit 0 (3 moderate `next`, pre-existing) |
+| Remaining | CI green on the PR; owner marks the five checks required; semgrep full local scan not run (K-1) |
 
-## Previous: CR-DESIGN-SYSTEM-034 — AppShell `topItems` (kit 0.15.0), `runs/change-32/`; -032 — shared office app frame (kit 0.14.0), `runs/change-30/`; -030 `PrintPreviewPanel` (`change-28`); -029 (`change-27`); -028 `TruckDiagram` (`change-26`); -026 `StatTile` (`change-24`); -025 `BarChart` (`change-23`)
+## Previous: CR-DESIGN-SYSTEM-035 — `StatTile` tones, `AttentionItem`, `CountBadge` (kit 0.16.0), `runs/change-33/`; -034 (`change-32`); -032 (`change-30`); -030 (`change-28`); -026 (`change-24`)
 
 ## Previous units
 

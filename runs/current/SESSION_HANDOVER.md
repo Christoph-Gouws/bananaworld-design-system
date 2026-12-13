@@ -1,9 +1,12 @@
 # Session handover — `bananaworld-design-system`
 
-> Last updated: 2026-11-24, at the close of **CR-DESIGN-SYSTEM-035**.
+> Last updated: 2026-12-13, at the close of **CR-DESIGN-SYSTEM-017**.
 
-## Latest: CR-DESIGN-SYSTEM-035 — `StatTile` tone / `linkLabel` / `labelCase`, `AttentionList` + `AttentionItem`, `CountBadge` (kit 0.16.0)
-All optional/additive: a StatTile with none of the new props renders its 0.15.0 HTML byte for byte (66 frozen-HTML equalities). `AttentionItem` name = its visible words, title first (axe label-in-name; known-issues K-2). 971/971 · mutations 9/9 · Edge proof ALL PASS (73). Archive `runs/change-33/`; rules `runs/change-33/evidence/developer-handover.md`. Owed: the packhouse pins the MERGED sha; DC+CRM re-check not run (K-1). Barrel `index.ts` is full (299 lines, `runs/change-33/technical-debt.md`); never prettier it.
+## Latest: CR-DESIGN-SYSTEM-017 — CI and dependency hygiene (config only, no kit change)
+postcss fixed by floor `postcss@<8.5.18: ^8.5.18` (not an ignore; 0 postcss advisories without the ignores). Dependabot ignores semver-major of typescript, vitest, eslint. SAST uses pip-installed semgrep (`semgrep==1.189.0`, same packs, `--error`, diff-aware on PRs) instead of the Docker Hub action. Required checks list is in the PR body (owner settings step). 1012/1012 · typecheck clean · ratchet PASS. Archive `runs/change-15/`; rules `runs/change-15/evidence/developer-handover.md`. Owed: CI green on the PR; owner marks the five checks required; local full semgrep scan not run (K-1). No consumer pin moved.
+
+## Previous: CR-DESIGN-SYSTEM-035 — `StatTile` tone/`linkLabel`/`labelCase`, `AttentionItem`, `CountBadge` (kit 0.16.0)
+Archive `runs/change-33/`. Owed: packhouse pins the MERGED sha; DC+CRM re-check not run.
 
 ## Previous: CR-DESIGN-SYSTEM-034 — `AppShell` `topItems` (kit 0.15.0)
 Archive `runs/change-32/`. Owed: CR-BANANAWORLD-PH-016 pins the MERGED sha and passes `topItems` with `exact: true`.
