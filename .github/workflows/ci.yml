@@ -110,13 +110,25 @@ jobs:
       contents: read
       security-events: write
     steps:
+      # Semgrep is installed from PyPI, not run from the returntocorp Docker image: anonymous Docker Hub
+      # pulls were refused on 2026-10-09 (CR-DESIGN-SYSTEM-017). Same three rule packs, same blocking
+      # (--error). On a pull request only findings new since the base commit are reported, as
+      # semgrep-action@v1 did ("Scan was limited to files changed since baseline commit").
       - uses: actions/checkout@v7
-      - uses: returntocorp/semgrep-action@v1
         with:
-          config: >-
-            p/typescript
-            p/react
-            p/security-audit
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install Semgrep
+        run: pip install semgrep==1.189.0
+      - name: Scan (blocking on any finding)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          BASELINE=""
+          if [ -n "$BASE_SHA" ]; then BASELINE="--baseline-commit $BASE_SHA"; fi
+          semgrep scan --config p/typescript --config p/react --config p/security-audit --error --metrics=off $BASELINE
 
   secret-scan:
     name: Secret Scanner — Gitleaks

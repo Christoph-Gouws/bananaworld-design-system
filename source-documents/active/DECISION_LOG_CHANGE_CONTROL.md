@@ -5,6 +5,30 @@
 
 ---
 
+## CR-DESIGN-SYSTEM-017 — postcss floor; Dependabot major ignores; Docker-Hub-free SAST; required-check list
+
+| Field | Value |
+|---|---|
+| Type | CHANGE / DECISION |
+| Date | 2026-12-13 (plan COMP-04 gap, due 2026-10-31; raised by the estate compliance session 2026-10-10) |
+| Raised by | Estate compliance session 2026-10-10 (`organization/compliance-history/2026-10-10-estate-session.md`) |
+| Approved layout · ship mode | **n/a (not UI-bearing)** · **on-green** |
+
+**Asked.** Runtime Dependabot alerts: postcss (High ×2). Make the test job a required check beside Typecheck, Dependency Audit, SAST and Gitleaks. Dependabot ignores for the semver-major updates of eslint 10, typescript 7 and vitest 4/5. Stop depending on anonymous Docker Hub (the Semgrep action, and postgres where used).
+
+**Decided at the plan gate.** Plan approved, ship on-green. Taken: postcss by an override floor (`postcss@<8.5.18: ^8.5.18`), not an ignore, on the same standing remedy as the `next` and `nanoid` floors. The two postcss ignores stay in place (inert) until a separate change retires them. Dependabot: majors only, minor and patch flow. SAST: pip-installed semgrep with the same three packs, `--error`, and diff-aware on PRs. The postgres→ECR item is N/A here (no postgres service in this repo).
+
+**Clarify questions and answers.** None in the owner responses. The plan's one open owner question (make the Design Ratchet check required too?) was answered by plan approval with the plan's default: **not required**, follow the request's list. The Design Ratchet check is recorded as an optional sixth.
+
+**Decided during the build.**
+- D-1 postcss floor is 8.5.18, the highest first-patched version of the two alerts (GHSA-6g55 → 8.5.12, GHSA-r28c → 8.5.18).
+- D-2 Semgrep pinned to `1.189.0`; Dependabot does not track pip here.
+- D-3 Not done: the owner's ruleset is not changed by the build; the required-check list is recorded in the PR body for the owner's settings step.
+
+**The contract this creates for consumers.** None. Nothing a consumer imports changed; no consumer pin moved. The postcss override constrains this repo's own install only.
+
+---
+
 ## CR-DESIGN-SYSTEM-035 — StatTile tones, a link label and normal-case labels; `AttentionItem`; `CountBadge`
 
 | Field | Value |

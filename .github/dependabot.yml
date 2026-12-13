@@ -13,6 +13,14 @@ updates:
       app-dependencies:
         patterns:
           - "*"
+    ignore:
+      # Majors are planned upgrade work, not grouped-PR churn (estate session 2026-10-10, item 6).
+      - dependency-name: "typescript"     # 7 unsupported by typescript-eslint
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "vitest"         # 5 (4 is already adopted here)
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint"         # 10 removed --max-warnings; not a dependency here (estate uniformity)
+        update-types: ["version-update:semver-major"]
     commit-message:
       prefix: "deps"
 
