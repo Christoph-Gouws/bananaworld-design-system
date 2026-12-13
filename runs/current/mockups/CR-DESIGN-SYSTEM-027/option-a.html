@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Option A — the whole figure always shows</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Segoe UI,Roboto,sans-serif;background:#f4f5f7;color:#111827;padding:16px}
+h1{font-size:20px;margin:0 0 4px}p.note{font-size:14px;color:#4b5563;margin:0 0 16px}
+.frame{background:#fff;border:1px solid #d1d5db;border-radius:12px;padding:16px;margin:0 0 20px;max-width:390px}
+.frame h2{font-size:13px;color:#6b7280;margin:0 0 12px;font-weight:600}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{position:relative;min-width:0;border:1px solid #e5e7eb;border-radius:8px;background:#fff;padding:12px 16px}
+.clip{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none}
+.bar{position:absolute;left:0;right:0;top:0;height:3px;background:#0f766e}
+.label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#6b7280}
+.value{display:block;margin-top:4px;font-size:24px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
+.nw{white-space:nowrap}.unit{font-size:14px;font-weight:600;color:#6b7280}
+.sub{font-size:12px;color:#6b7280;margin-top:4px}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav a{position:relative;display:inline-flex;align-items:center;gap:8px;padding:8px;border-radius:6px;color:#111827;text-decoration:none;font-size:14px;width:max-content}
+.icon{width:20px;height:20px;border-radius:4px;background:#9ca3af;display:inline-block}
+.ring{position:absolute;width:12px;height:12px;border:2px solid #9ca3af;border-top-color:transparent;border-radius:50%;top:50%;margin-top:-6px}
+.tag{font-size:12px;color:#0f766e;margin-left:6px}
+</style></head><body>
+<h1>Option A — the whole figure always shows (recommended)</h1>
+<p class="note">As approved before: a figure is never cut. If it is too wide it runs past the tile's edge — the screen's sign to shorten it. The unit drops to the next line when there is no room.</p>
+
+<div class="frame" data-surface-id="stat-row-phone" data-surface-title="Summary tiles on a phone" data-surface-width="390">
+  <h2>Summary tiles, phone (390 px)</h2>
+  <div class="row">
+    <div class="tile"><span class="clip" aria-hidden="true"><span class="bar"></span></span>
+      <div class="label">Pallets packed</div>
+      <span class="value"><span class="nw">2 814,00</span> <span class="unit">pal.</span></span>
+      <div class="sub">since 06:00</div></div>
+    <div class="tile"><span class="clip" aria-hidden="true"><span class="bar"></span></span>
+      <div class="label">Bunches in</div>
+      <span class="value nw">12 345 678</span>
+      <div class="sub">since 06:00</div></div>
+  </div>
+</div>
+
+<div class="frame" data-surface-id="link-waiting" data-surface-title="Menu link while a page loads">
+  <h2>Menu link while the next page loads</h2>
+  <div class="nav">
+    <a href="#"><span class="icon"></span><span class="ring" style="left:40px"></span><span class="tag" style="margin-left:24px">← circle just past the icon (link name is hidden: "Settings")</span></a>
+    <a href="#"><span>Orders</span><span class="ring" style="left:66px"></span><span class="tag" style="margin-left:24px">← circle just after the words</span></a>
+  </div>
+</div>
+</body></html>
