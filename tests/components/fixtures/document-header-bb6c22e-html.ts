@@ -1,5 +1,6 @@
 // Captured from the frozen copy at bb6c22e, CR-DESIGN-SYSTEM-031. Never edit by hand.
-// Regenerate only by re-running the capture against the frozen copy (the shapes module is the matrix).
+// The frozen copy it was captured from was retired in CR-DESIGN-SYSTEM-031, so this record is now the reference.
+// Do not regenerate it: changing it changes what the header is proved to draw, and that is a reviewed change.
 // Keys: n{number}-d{date}-e{extra}, see document-header-bb6c22e-shapes.tsx. Values: id-normalised innerHTML.
 
 export const DOCUMENT_HEADER_BB6C22E: Readonly<Record<string, string>> = {

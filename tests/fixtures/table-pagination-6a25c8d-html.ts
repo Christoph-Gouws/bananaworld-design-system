@@ -1,5 +1,6 @@
 // Captured from the frozen copy at 6a25c8d, CR-DESIGN-SYSTEM-031. Never edit by hand.
-// Regenerate only by re-running the capture against the frozen copy (the shapes module is the matrix).
+// The frozen copy it was captured from was retired in CR-DESIGN-SYSTEM-031, so this record is now the reference.
+// Do not regenerate it: changing it changes what the paging bar is proved to draw, and that is a reviewed change.
 // Keys: c{cell}-p{placement}-s{sizes}-k{class}, see table-pagination-6a25c8d-shapes.tsx.
 // server: renderToString; client: innerHTML; both id-normalised. listbox: the opened 'Rows per page' listbox.
 
