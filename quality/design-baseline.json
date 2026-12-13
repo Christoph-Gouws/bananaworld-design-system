@@ -16,6 +16,10 @@
     "open:RC-05": 2,
     "open:RC-07": 0,
     "open:RC-09": 0,
-    "unparseable": 2
+    "unparseable": 2,
+    "waivers:adopted": 1,
+    "waivers:eslint-disable": 3,
+    "waivers:quality-justify": 5,
+    "waivers:ts-suppress": 2
   }
 }
