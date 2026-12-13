@@ -51,6 +51,8 @@ const NextLinkMock = forwardRef<HTMLAnchorElement, MockProps>(function NextLinkM
       return () => listeners.delete(cb);
     },
     () => version,
+    // Server render has no store: the snapshot is the same value, so renderToString works.
+    () => version,
   );
   const status = { pending: pendingHrefs.has(href) };
   if (legacyBehavior) {

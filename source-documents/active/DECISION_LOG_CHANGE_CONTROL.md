@@ -1457,3 +1457,36 @@ The habit guard refused the push of `change/cr-design-system-031`. It flags `src
 
 ### Status
 **Owner ruling: option 1 — "Accept the warning for now."** The warning is accepted as a known item for CR-DESIGN-SYSTEM-031 and the change is pushed as built. The split of `DocumentHeader()` is not in this change; it is carried as TD-1 (`runs/change-29/technical-debt.md`) for a later change the owner picks. No `QUALITY-JUSTIFY` was written for this function: it is not right as it is, and the warning stands as an accepted, recorded debt.
+
+## CHANGE — CR-DESIGN-SYSTEM-027 — batched review follow-up: eight medium findings from CR-022, CR-024, CR-025, CR-026
+
+### What was asked
+Eight medium-severity findings, raised by independent reviewers against code already merged, batched into one change. Each finding was confirmed against today's code, then fixed, deferred with a reason, or dropped.
+
+### What was decided at the plan gate
+- Plan approved: **layout A**. Ship mode **on-green**. Owner response: "plan APPROVED (layout A) — ship on-green".
+- Pick for a too-wide figure: **A** (the plan's recommendation, and the approved design D-7 / R2). The whole figure always shows and may run past its tile. The plan's owner brief asked the question; approving the plan approves its recommendation. This is the reading the build took.
+- Clarify questions and answers: none asked or answered.
+
+### Decisions taken at build (within the approved plan)
+- D-1 CR-022 F2 (gitleaks): **NO LONGER HOLDS**. Nightly run 49061745471 (full history, 56 commits, no leaks); `820c980` is an ancestor of the scanned commit `0c1d989`. No config edit.
+- D-2 The §3.8 fixture edit applied as the two mechanical replacements only (counts 26 / 6 / 4), script `runs/change-25/output/fixture-transform.mjs`.
+- D-3 The render gallery surfaces are drawn to the owner's picture (framed panel for the summary tiles; content-width links for the menu). The picture is the spec. This corrects the drawn screens; the kit's behaviour is unchanged by it.
+- D-4 `HIDDEN_BOX_PX` names the 1 px threshold in `Link.tsx`; `display: contents` boxes are excluded from the hidden-box rule.
+- D-5 Version 0.16.0 → 0.16.1 (patch). No dependency change.
+- D-6 The unit wraps only when it does not fit (approved D-7). The picture's wrap is reproduced by the framed panel, not by a rule change.
+
+### Outcome
+Built. Suite 1268/1268; typecheck clean; ratchet PASS; mutation battery 20/20 red; real-browser proof 11/11. **Gap accepted by the owner:** the DC + CRM render re-check (CR-025 F1, CR-026 F4) is not run, because the sandbox refused the approval-gated copy and clone. See the owner ruling below. Archive `runs/change-25/`.
+
+## DECISION — CR-DESIGN-SYSTEM-027 — run the DC + CRM render re-check before shipping, or accept the gap (owner ruling: accept the gap)
+
+### What was asked
+The approved plan (§3.4) requires the DC and CRM render re-check, so each app's own tests, build and screens are proved against the new kit before the change ships. This unattended session could not fetch or copy the two apps.
+
+### Options (decision card: `runs/current/decisions-pending/CR-DESIGN-SYSTEM-027.md`)
+1. Approve the re-check now. The change is finished and pushed after it passes. **Recommended.**
+2. Accept the gap. Ship now; the re-check becomes the first job of the next change.
+
+### Status
+**Owner ruling: option 2 — "Accept the gap".** DC and CRM don't use `StatTile` or the link loading circle, and both stay on the older kit version until their own update change. The re-check is not run in this change.
