@@ -1445,7 +1445,7 @@ Plan APPROVED: candidate 1 (replace the two frozen source copies with frozen rec
 ### Outcome
 Built as approved. Full suite 1231 of 1231, typecheck clean, design ratchet PASS. Mutation proofs on real code: a class change in `DocumentHeader`, in `TablePagination` and in `Button` each turned the proofs red. No `src/`, export or `package.json` change; no consumer pin moved. Not built: the `DocumentHeader()` split (TD-1) and the barrel (TD-2). Archive `runs/change-29/`.
 
-## DECISION (PROPOSED) — CR-DESIGN-SYSTEM-031 — the push guard's open warning on `DocumentHeader()` (RC-04)
+## DECISION (ACCEPTED by owner, option 1) — CR-DESIGN-SYSTEM-031 — the push guard's open warning on `DocumentHeader()` (RC-04)
 
 ### What was asked
 The habit guard refused the push of `change/cr-design-system-031`. It flags `src/components/DocumentHeader.tsx:287` (`DocumentHeader()`) as a function doing more than one job (RC-04). The function is pre-existing and unchanged by this change: `git diff --stat origin/main -- src` is empty. This session edited the file only transiently, for the mutation proof, and reverted it with `git checkout`. The approved plan (candidate 1) does not cover splitting shipped code, and the plan names the split as candidate 2.
@@ -1456,4 +1456,4 @@ The habit guard refused the push of `change/cr-design-system-031`. It flags `src
 3. Hold the branch until the owner chooses.
 
 ### Status
-PROPOSED. Not decided. Nothing pushed. The close pack is committed locally on `change/cr-design-system-031` (commit `985f688`). Do not write a `QUALITY-JUSTIFY` for this function to clear the guard: the function is not right as it is.
+**Owner ruling: option 1 — "Accept the warning for now."** The warning is accepted as a known item for CR-DESIGN-SYSTEM-031 and the change is pushed as built. The split of `DocumentHeader()` is not in this change; it is carried as TD-1 (`runs/change-29/technical-debt.md`) for a later change the owner picks. No `QUALITY-JUSTIFY` was written for this function: it is not right as it is, and the warning stands as an accepted, recorded debt.
