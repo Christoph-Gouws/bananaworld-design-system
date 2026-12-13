@@ -3,7 +3,17 @@
 > This is a FILE, not a unit folder. It records what is currently in flight.
 > Updated 2026-12-13.
 
-## Current: CR-DESIGN-SYSTEM-017 — postcss floor, Dependabot majors ignored, Docker-Hub-free SAST, required-check list — **BUILT, CLOSED OUT, PUSHED (no PR; conductor opens it)**
+## Current: CR-DESIGN-SYSTEM-031 — monthly clean-up: header and paging bar prove against recorded output — **BUILT, CLOSED OUT, PUSHED (no PR; conductor opens it)**
+
+| Field | Value |
+|---|---|
+| Unit type | **Change Request**, archived to `runs/change-29/` |
+| Branch | `change/cr-design-system-031`, off `origin/main` |
+| Layout · ship mode | **n/a (not UI-bearing)** · **on-green** |
+| Build status | full suite 1231/1231; typecheck clean; ratchet PASS (copies:* and open:RC-02 lowered); prod audit high-clean (3 moderate, pre-existing) |
+| Remaining | CI green on the PR (conductor merges); owner picks candidate 2 or 3 later (TD-1, TD-2) |
+
+## Previous: CR-DESIGN-SYSTEM-017 — postcss floor, Dependabot majors ignored, Docker-Hub-free SAST, required-check list — **BUILT, CLOSED OUT, PUSHED (no PR; conductor opens it)**
 
 | Field | Value |
 |---|---|

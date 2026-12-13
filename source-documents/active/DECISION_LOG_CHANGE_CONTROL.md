@@ -1426,3 +1426,34 @@ Built as approved. Full suite 870 pass of 870 (baseline 850, +20), typecheck cle
 
 ### CR-DESIGN-SYSTEM-035 — D-6 (ACCEPTED by owner 2026-11-24, option 2) AttentionItem accessible name
 Owner decision 2026-11-24: option 2, the whole row; build kept as is. Reviewer F1: the plan (D-5) says name = title via aria-labelledby; the build names the link by its whole visible text because real-browser axe `label-content-name-mismatch` (WCAG 2.5.3) fails a title-only name (re-confirmed this round: 8 proof failures when aria-labelledby/describedby were restored; unit-level axe passed). Owner to choose: (1) title-only per plan, (2) visible words (current, CR-032 precedent), (3) title-only with the rule accepted. Recommendation: 2. Card: runs/current/decisions-pending/CR-DESIGN-SYSTEM-035.md.
+
+## CR-DESIGN-SYSTEM-031 — monthly clean-up: the header and paging bar prove against recorded output (no kit change)
+
+### What was asked
+Monthly clean-up review CLEANUP-DESIGN-SYSTEM-2026-11: pay down one piece of design debt, chosen from the design sensor's scan. The scan flagged eight duplicated helpers, each with a second copy in a frozen test fixture of `DocumentHeader` (bb6c22e) or `TablePagination` (6a25c8d).
+
+### What was decided at the plan gate
+Plan APPROVED: candidate 1 (replace the two frozen source copies with frozen recorded output, the CR-034/035 method). Layout **n/a (not UI-bearing)**, ship mode **on-green**. Candidate 2 (split `DocumentHeader()`) and candidate 3 (the `index.ts` barrel) were not chosen. No clarify questions were asked or answered.
+
+### Decisions taken at build (within the approved plan)
+- D-1 Shared shapes modules hold each matrix; capture and check import the same module.
+- D-2 Recordings are pure `.ts` data with the capture note the locked test requires.
+- D-3 Each recording was proved equal to its frozen copy, in both directions, before the copies were deleted.
+- D-4 Baseline lowered by `--update` only: nine counts down, none up.
+- D-5 Recording header wording corrected after the copies were deleted (close-out; defect log DEF-1).
+
+### Outcome
+Built as approved. Full suite 1231 of 1231, typecheck clean, design ratchet PASS. Mutation proofs on real code: a class change in `DocumentHeader`, in `TablePagination` and in `Button` each turned the proofs red. No `src/`, export or `package.json` change; no consumer pin moved. Not built: the `DocumentHeader()` split (TD-1) and the barrel (TD-2). Archive `runs/change-29/`.
+
+## DECISION (ACCEPTED by owner, option 1) — CR-DESIGN-SYSTEM-031 — the push guard's open warning on `DocumentHeader()` (RC-04)
+
+### What was asked
+The habit guard refused the push of `change/cr-design-system-031`. It flags `src/components/DocumentHeader.tsx:287` (`DocumentHeader()`) as a function doing more than one job (RC-04). The function is pre-existing and unchanged by this change: `git diff --stat origin/main -- src` is empty. This session edited the file only transiently, for the mutation proof, and reverted it with `git checkout`. The approved plan (candidate 1) does not cover splitting shipped code, and the plan names the split as candidate 2.
+
+### Options put to the owner (decision card: `runs/current/decisions-pending/CR-DESIGN-SYSTEM-031.md`)
+1. Accept the warning for this month as a recorded, known item, and push. The split becomes a later change. **Recommended.**
+2. Split `DocumentHeader()` now, in this change. More scope and risk than the approved plan; protected by the new byte-identity proof.
+3. Hold the branch until the owner chooses.
+
+### Status
+**Owner ruling: option 1 — "Accept the warning for now."** The warning is accepted as a known item for CR-DESIGN-SYSTEM-031 and the change is pushed as built. The split of `DocumentHeader()` is not in this change; it is carried as TD-1 (`runs/change-29/technical-debt.md`) for a later change the owner picks. No `QUALITY-JUSTIFY` was written for this function: it is not right as it is, and the warning stands as an accepted, recorded debt.

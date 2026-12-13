@@ -1,8 +1,11 @@
 # Session handover — `bananaworld-design-system`
 
-> Last updated: 2026-12-13, at the close of **CR-DESIGN-SYSTEM-017**.
+> Last updated: 2026-12-13, at the close of **CR-DESIGN-SYSTEM-031**.
 
-## Latest: CR-DESIGN-SYSTEM-017 — CI and dependency hygiene (config only, no kit change)
+## Latest: CR-DESIGN-SYSTEM-031 — monthly clean-up: header and paging bar prove against recorded output (no kit change)
+The frozen source copies (`DocumentHeader.frozen-bb6c22e`, `TablePagination.at-6a25c8d`) are gone. Their byte-identity specs compare with recorded output (`tests/components/fixtures/document-header-bb6c22e-html.ts`, `tests/fixtures/table-pagination-6a25c8d-html.ts`), so a change to `Input` or `Button` now turns the proof red. Baseline lowered: `copies:*` 8 → 0, `open:RC-02` 8 → 0. `src/` and `package.json` untouched; no consumer pin moved. 1231/1231 · typecheck clean · ratchet PASS. Archive `runs/change-29/`; rules `runs/change-29/evidence/developer-handover.md`. Owed: the owner's pick between candidates 2 (split `DocumentHeader()`, TD-1) and 3 (barrel).
+
+## Previous: CR-DESIGN-SYSTEM-017 — CI and dependency hygiene (config only, no kit change)
 postcss fixed by floor `postcss@<8.5.18: ^8.5.18` (not an ignore; 0 postcss advisories without the ignores). Dependabot ignores semver-major of typescript, vitest, eslint. SAST uses pip-installed semgrep (`semgrep==1.189.0`, same packs, `--error`, diff-aware on PRs) instead of the Docker Hub action. Required checks list is in the PR body (owner settings step). 1012/1012 · typecheck clean · ratchet PASS. Archive `runs/change-15/`; rules `runs/change-15/evidence/developer-handover.md`. Owed: CI green on the PR; owner marks the five checks required; local full semgrep scan not run (K-1). No consumer pin moved.
 
 ## Previous: CR-DESIGN-SYSTEM-035 — `StatTile` tone/`linkLabel`/`labelCase`, `AttentionItem`, `CountBadge` (kit 0.16.0)
