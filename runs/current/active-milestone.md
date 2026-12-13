@@ -3,7 +3,17 @@
 > This is a FILE, not a unit folder. It records what is currently in flight.
 > Updated 2026-12-13.
 
-## Current: CR-DESIGN-SYSTEM-031 — monthly clean-up: header and paging bar prove against recorded output — **BUILT, CLOSED OUT, PUSHED (no PR; conductor opens it)**
+## Current: CR-DESIGN-SYSTEM-027 — batched review follow-up (8 findings; layout A, pick A) — **BUILT, PUSHED (no PR; conductor opens it)**
+
+| Field | Value |
+|---|---|
+| Unit type | **Change Request**, archived to `runs/change-25/` |
+| Branch | `change/cr-design-system-027`, off `origin/main` `677e637`; pushed |
+| Layout · ship mode | **A** · **on-green** |
+| Build status | locked 33/33; suite 1268/1268; typecheck clean; ratchet PASS; battery 20/20 red; browser proof 11/11; scorecards PASS |
+| Remaining | CI and review on the pushed branch (conductor). DC + CRM re-check not run: owner accepted the gap |
+
+## Previous: CR-DESIGN-SYSTEM-031 — monthly clean-up: header and paging bar prove against recorded output — **BUILT, CLOSED OUT, PUSHED (no PR; conductor opens it)**
 
 | Field | Value |
 |---|---|

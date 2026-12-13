@@ -1,8 +1,11 @@
 # Session handover — `bananaworld-design-system`
 
-> Last updated: 2026-12-13, at the close of **CR-DESIGN-SYSTEM-031**.
+> Last updated: 2026-12-13, during **CR-DESIGN-SYSTEM-027** (built, not closed).
 
-## Latest: CR-DESIGN-SYSTEM-031 — monthly clean-up: header and paging bar prove against recorded output (no kit change)
+## Latest: CR-DESIGN-SYSTEM-027 — batched review follow-up, kit 0.16.1 (built and pushed; owner accepted the DC + CRM gap)
+Eight medium findings from CR-022/024/025/026 fixed or proved: `Link` ring skips sr-only text; `StatTile` never clips a figure and the unit may drop under it (layout A, pick A); gitleaks finding NO LONGER HOLDS (nightly 49061745471); mutation batteries 20/20 red; browser proof 11/11; locked tests 33/33; suite 1268/1268. **Open, accepted by the owner:** the DC + CRM render re-check (CR-025 F1, CR-026 F4) is not run; the owner chose to accept that gap, and both apps stay on the older kit until their own update change. Archive `runs/change-25/`; rules `runs/change-25/evidence/developer-handover.md`.
+
+## Previous: CR-DESIGN-SYSTEM-031 — monthly clean-up: header and paging bar prove against recorded output (no kit change)
 The frozen source copies (`DocumentHeader.frozen-bb6c22e`, `TablePagination.at-6a25c8d`) are gone. Their byte-identity specs compare with recorded output (`tests/components/fixtures/document-header-bb6c22e-html.ts`, `tests/fixtures/table-pagination-6a25c8d-html.ts`), so a change to `Input` or `Button` now turns the proof red. Baseline lowered: `copies:*` 8 → 0, `open:RC-02` 8 → 0. `src/` and `package.json` untouched; no consumer pin moved. 1231/1231 · typecheck clean · ratchet PASS. Archive `runs/change-29/`; rules `runs/change-29/evidence/developer-handover.md`. Owed: the owner's pick between candidates 2 (split `DocumentHeader()`, TD-1) and 3 (barrel).
 
 ## Previous: CR-DESIGN-SYSTEM-017 — CI and dependency hygiene (config only, no kit change)

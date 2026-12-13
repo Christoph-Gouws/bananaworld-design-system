@@ -1,0 +1,26 @@
+{
+  "note": "A COPY for viewing. The runner judges against its own pinned pictures, never these.",
+  "frames": [
+    {
+      "key": "stat-row-phone@390",
+      "id": "stat-row-phone",
+      "title": "Summary tiles on a phone",
+      "width": 390,
+      "file": "stat-row-phone@390.png"
+    },
+    {
+      "key": "link-waiting@390",
+      "id": "link-waiting",
+      "title": "Menu link while a page loads",
+      "width": 390,
+      "file": "link-waiting@390.png"
+    },
+    {
+      "key": "link-waiting@1440",
+      "id": "link-waiting",
+      "title": "Menu link while a page loads",
+      "width": 1440,
+      "file": "link-waiting@1440.png"
+    }
+  ]
+}

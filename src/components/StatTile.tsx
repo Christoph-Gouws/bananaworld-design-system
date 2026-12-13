@@ -71,8 +71,10 @@ export type StatTileProps =
 
 const DEFAULT_WORDS: StatTileWords = { empty: "Nothing recorded yet" };
 
+// No overflow-hidden here: a figure wider than its tile shows in full and runs past the edge.
+// The accent rule clips itself in ACCENT_CLIP.
 const TILE =
-  "relative block h-full min-w-0 overflow-hidden rounded-lg border border-border bg-surface px-4 py-3 text-left text-fg " +
+  "relative block h-full min-w-0 rounded-lg border border-border bg-surface px-4 py-3 text-left text-fg " +
   "[[data-surface=tablet]_&]:px-5 [[data-surface=tablet]_&]:py-4";
 const LINKED =
   "transition-colors duration-fast hover:bg-surface-muted hover:border-border-strong hover:text-fg " +
@@ -85,6 +87,14 @@ const ICON =
 const VALUE =
   "mt-1 block text-2xl font-bold leading-tight tabular-nums whitespace-nowrap sm:text-3xl " +
   "[[data-surface=tablet]_&]:text-4xl";
+// With a unit the block may wrap, so the unit can drop under the figure. The figure itself sits in
+// its own nowrap span (VALUE_FIGURE), so it never breaks.
+const VALUE_WRAP =
+  "mt-1 block text-2xl font-bold leading-tight tabular-nums whitespace-normal sm:text-3xl " +
+  "[[data-surface=tablet]_&]:text-4xl";
+const VALUE_FIGURE = "whitespace-nowrap";
+// The accent rule's own clip layer: rounded like the tile, clipped only for the 3 px bar.
+const ACCENT_CLIP = "pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]";
 
 // CR-DESIGN-SYSTEM-035 — new literals only, used when the new prop is not its default. TILE, LINKED,
 // LABEL, ICON and VALUE above are untouched, so a caller passing none of the new props renders as
@@ -153,7 +163,9 @@ function TileBody({
   return (
     <>
       {accent ? (
-        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-accent" />
+        <span aria-hidden="true" className={ACCENT_CLIP}>
+          <span aria-hidden="true" className="absolute inset-x-0 top-0 h-[3px] bg-accent" />
+        </span>
       ) : null}
       {linked && !footed ? (
         <ChevronRight
@@ -177,16 +189,13 @@ function TileBody({
             <span aria-hidden="true">—</span>
             <span className="sr-only">{emptyWord}</span>
           </span>
-        ) : (
-          <span className={cn(VALUE, toneKey === "danger" && "text-danger")}>
-            {value}
-            {unit ? (
-              <>
-                {" "}
-                <span className="text-sm font-semibold text-fg-muted">{unit}</span>
-              </>
-            ) : null}
+        ) : unit ? (
+          <span className={cn(VALUE_WRAP, toneKey === "danger" && "text-danger")}>
+            <span className={VALUE_FIGURE}>{value}</span>{" "}
+            <span className="text-sm font-semibold text-fg-muted">{unit}</span>
           </span>
+        ) : (
+          <span className={cn(VALUE, toneKey === "danger" && "text-danger")}>{value}</span>
         )}
       </p>
       {sub ? (

@@ -46,14 +46,33 @@ const useLinkStatus: () => { pending: boolean } =
 const RING =
   "absolute left-1 top-0 -mt-1.5 h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent text-fg-subtle motion-reduce:animate-none [[data-surface=tablet]_&]:-mt-2 [[data-surface=tablet]_&]:h-4 [[data-surface=tablet]_&]:w-4";
 
+// A box this small or smaller is a visually hidden one (Tailwind `sr-only` is 1 px wide and high).
+const HIDDEN_BOX_PX = 1;
+
+/**
+ * True when the text sits inside a visually hidden box: the node's element, or one between it and
+ * the anchor, is at most HIDDEN_BOX_PX wide or high. Such text still reports a full-width range rect
+ * because it overflows its clipped box, so its own width alone cannot tell it apart.
+ */
+function sitsInHiddenBox(node: Node, anchor: HTMLElement): boolean {
+  for (let el = node.parentElement; el && el !== anchor; el = el.parentElement) {
+    // `display: contents` has no box of its own (0 × 0) yet its text is visible: it is not a hidden box.
+    if (getComputedStyle(el).display === "contents") continue;
+    const box = el.getBoundingClientRect();
+    if (box.width <= HIDDEN_BOX_PX || box.height <= HIDDEN_BOX_PX) return true;
+  }
+  return false;
+}
+
 /** The box of the link's first visible text (its last line), or null. Skips the mark and sr-only text. */
 function firstTextRect(anchor: HTMLElement, mark: HTMLElement): DOMRect | null {
   const walker = document.createTreeWalker(anchor, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (mark.contains(node) || !node.textContent?.trim()) continue;
+    if (sitsInHiddenBox(node, anchor)) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
-    const rects = Array.from(range.getClientRects()).filter((rect) => rect.width > 1);
+    const rects = Array.from(range.getClientRects()).filter((rect) => rect.width > HIDDEN_BOX_PX);
     if (rects.length) return rects[rects.length - 1]!;
   }
   return null;
